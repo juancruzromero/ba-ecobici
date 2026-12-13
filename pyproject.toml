@@ -1,0 +1,32 @@
+[project]
+name = "ecobici"
+version = "0.1.0"
+description = "Data and ML platform on Buenos Aires' Ecobici bike-share system."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "boto3>=1.44.13",
+    "pre-commit>=4.7.0",
+    "psycopg[binary]>=3.3.9",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: needs the stack started with `make up`"]
+addopts = "-m 'not integration'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "PT", "RUF"]

@@ -21,8 +21,8 @@ Al mismo tiempo, es una vitrina profesional para el camino **Data Engineer → A
 
 - **ELT + medallion:** `landing` (object storage S3, archivos crudos inmutables) → `bronze` (Postgres TEXT, con archivo y fila de origen) → `silver` (tipado, `*_rejected` con motivo, reconciliación bronze = silver + rechazados) → `gold` (estrella, agregados y marts) → `ml`.
 - **Calidad de datos:** ingesta idempotente por hash SHA-256 del archivo, mapeo de columnas por año para absorber cambios de esquema, tests de dbt (unicidad, relaciones, rangos, reconciliaciones), profiling antes de modelar.
-- **Postgres 16 + PostGIS (+ h3-pg):** comunas, barrios, celdas H3 y distancias. Roles separados: `etl` escribe y `bi_reader` solo lee `gold`.
-- **Object storage S3-compatible:** guarda la landing y los artefactos de MLflow. Se elige con un ADR en F0 (MinIO dejó de publicar imágenes de la edición community en 2025, a verificar; alternativas: Garage, SeaweedFS). El código habla protocolo S3: en la nube pasa a S3 sin cambios.
+- **Postgres 18 + PostGIS (+ h3-pg):** imagen propia sobre la oficial (Debian), con PostGIS y h3-pg del repositorio apt de PostgreSQL, porque las imágenes `postgis/postgis` solo existen para amd64. comunas, barrios, celdas H3 y distancias. Roles separados: `etl` escribe y `bi_reader` solo lee `gold`.
+- **Object storage S3-compatible:** Garage ([ADR 0001](adr/0001-object-storage.md)). Guarda la landing y los artefactos de MLflow. El código habla protocolo S3: en la nube pasa a S3 sin cambios.
 - **Orden de los datos:** primero todo el histórico 2010–2026 (batch); después la carga incremental y el near real time (GBFS).
 - **Rendimiento:** `fct_trips` particionada por mes, índices BRIN y GiST, agregados precalculados; medido con `EXPLAIN ANALYZE` antes y después.
 
@@ -32,7 +32,7 @@ Al mismo tiempo, es una vitrina profesional para el camino **Data Engineer → A
 - **Metabase como código:** `provision.py` idempotente por API REST (admin, conexión, colecciones, preguntas, dashboards y clave de embedding).
 - **Frontend:** Metabase desde F1. Después React + Vite + TS con dashboards embebidos de forma estática (token firmado por FastAPI) y mapas propios con MapLibre.
 - **Registro de modelos:** alias de MLflow `@champion` (el modelo en producción, que la API carga por alias) y `@challenger` (el candidato nuevo). El challenger reemplaza al champion solo si lo supera en la misma validación. Rollback: se mueve el alias.
-- **Imágenes livianas:** alpine para Postgres/PostGIS, nginx o Caddy y el build de Node; `python:3.13-slim` + uv multi-stage para Python. Usuarios non-root y tamaño medido en CI.
+- **Imágenes livianas:** alpine para nginx o Caddy y el build de Node; `python:3.13-slim` + uv multi-stage para Python. Usuarios non-root y tamaño medido en CI.
 - **DuckDB:** fuera por ahora. Entra con un ADR solo si el perfilado, la carga o las features se vuelven lentos, con números medidos.
 - **Deploy:** se analiza al llegar a esa fase, con un ADR que compare AWS EC2 + S3, AWS gestionado y un VPS.
 
